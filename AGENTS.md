@@ -16,4 +16,3 @@
 - No lighting builds or full rebuilds unless asked; iterate with small live edits.
 - After every import: `FLUSHLOG`, then grep `UDKGame\Logs\Launch.log` for `Unknown property` / `Failed to compile`.
 - Read `docs/GUIDE.md` and `docs/KISMET.md` before building; they hold the verified rules (BUILDPATHS before save, collision, materials, HUD).
-- Original content only; never redistribute assets extracted from the game.

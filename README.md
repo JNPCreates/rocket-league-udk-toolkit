@@ -32,17 +32,11 @@ No manual placing, no Ctrl+V pasting, no clicking through Kismet. The scripts al
 
 ## Setup
 
-1. Clone this anywhere. Set `UDK_ROOT` to your UDK folder, or put the repo inside it; the Kismet writer looks upward for `UDKGame`.
-2. Set `RL_COOKED` to your `rocketleague\TAGame\CookedPCConsole` folder (used by the in-game test).
-3. Start the UDK editor yourself. The bridge talks to the running editor.
-
-```powershell
-$env:UDK_ROOT  = 'C:\UDK\RocketLeague'
-$env:RL_COOKED = 'C:\Program Files\Epic Games\rocketleague\TAGame\CookedPCConsole'
-.\bridge\udk.ps1 'ACTOR SELECT NONE'          # bridge check: prints "Done: ACTOR SELECT NONE"
-```
+Your agent does it. `AGENT_PROMPT.md` tells it to find your UDK and Rocket League folders, install the one Python package it needs, start the UDK editor and check the connection. You just need the requirements above installed.
 
 ## The loop: build, logic, save, play
+
+This is what the agent runs (you can run it by hand too):
 
 ```powershell
 # 1. open a base map and save it under your map's name (UDK's New Level dialog can't be scripted)
@@ -78,11 +72,10 @@ Import the actors that the Kismet refers to (`course_actors.t3d`: trigger volume
 
 - Run one bridge command at a time. Overlapping commands during a modal dialog crash UDK.
 - Never edit stock game files. Test maps go only in `CookedPCConsole\mods\<Name>\<Name>.upk`.
-- Only ship your own assets. Don't redistribute anything extracted from the game.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Copyright (c) 2026 JNP Creates.
+MIT
 
 ## Credits
 

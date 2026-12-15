@@ -8,10 +8,11 @@ You're helping me build a Rocket League custom map in UDK 2015 with the scripts 
 
 Read first: `AGENTS.md` (rules), `docs/GUIDE.md` (bridge, commands, T3D, verified Rocket League rules), `docs/KISMET.md` (game logic).
 
-My setup:
-- UDK folder (UDK_ROOT): <C:\path\to\UDK>
-- Rocket League CookedPCConsole (RL_COOKED): <C:\path\to\rocketleague\TAGame\CookedPCConsole>
-- Base map: <path to RLMM Template_Soccar.umap, or my own map>
+Set up first (do it yourself and only ask me if you get stuck):
+- Find my UDK 2015 folder (the one with `Binaries\Win64\UDK.exe` and `UDKGame`) and my Rocket League `TAGame\CookedPCConsole` folder (Epic or Steam install). Set `UDK_ROOT` and `RL_COOKED` for your shell.
+- Run `pip install websockets` (for BakkesMod RCON).
+- If UDK isn't running, start it: `Binaries\Win64\UDK.exe editor` (working directory `Binaries\Win64`). Wait until `bridge\udk.ps1 'ACTOR SELECT NONE'` answers "Done".
+- Find the RLMM `Template_Soccar` map in `UDKGame\Content` to use as a base, unless I give you a different map.
 
 How we work:
 - You do the work. Keep answers short, and don't hand me manual steps.
@@ -21,7 +22,7 @@ How we work:
 - Before every save for RL: `BUILDPATHS`. Use only materials from the game (MICs); new UDK Materials don't render in RL.
 - Test: copy the map to `RL_COOKED\mods\<Name>\<Name>.upk`, then run `python rl\rl_test_map.py <Name> --flush <OtherMap>`. Ask me first if I might be playing.
 - Iterate fast: change only what changed and take a screenshot. No lighting builds or full rebuilds unless I say so.
-- Never edit stock game files. Original content only.
+- Never edit stock game files.
 - After every import, run FLUSHLOG and check `UDKGame\Logs\Launch.log` for `Unknown property` / `Failed to compile`.
 - When you learn a new rule the hard way, add it to docs/GUIDE.md.
 
