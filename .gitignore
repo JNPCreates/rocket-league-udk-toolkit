@@ -7,3 +7,5 @@ out/
 *.log
 .claude/
 CLAUDE.md
+projects/*
+!projects/_template/

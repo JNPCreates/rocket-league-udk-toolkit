@@ -83,19 +83,25 @@ function Send-Cmd([string]$c) {
   "Done: $c"
 }
 
-if ($Import) { $Command = 'MAP IMPORTADD FILE="' + (Resolve-Path $Import).Path + '"' }
-if ($File) {
-  $lines = Get-Content $File | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') }
-  $n = 0; foreach ($l in $lines) { $n++; Send-Cmd $l.Trim() | Out-Null; if ($n % 10 -eq 0) { "$n / $($lines.Count)" } }
-  "Finished $n commands."
-} elseif ($Command) { Send-Cmd $Command } else { throw 'Give a command, -Import file, or -File list.' }
+# Log check after imports: new lines in UDKGame\Logs\Launch.log that usually mean a broken import.
+function Get-UdkLog { $p = Get-Udk; Join-Path (Split-Path (Split-Path (Split-Path $p.Path))) 'UDKGame\Logs\Launch.log' }
+function Get-LogSize { $l = Get-UdkLog; if (Test-Path $l) { (Get-Item $l).Length } else { 0 } }
+function Show-ImportProblems([long]$start) {
+  Send-Cmd 'FLUSHLOG' | Out-Null
+  $l = Get-UdkLog; if (-not (Test-Path $l)) { return }
+  $fs = [IO.File]::Open($l, 'Open', 'Read', 'ReadWrite'); try { [void]$fs.Seek([Math]::Min($start, $fs.Length), 'Begin'); $txt = (New-Object IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Close() }
+  $bad = @($txt -split "`n" | Where-Object { $_ -match 'Unknown property|Failed to compile|Failed to find object|Failed to load|Warning, Failed' })
+  if ($bad.Count) { "LOG PROBLEMS after import ($($bad.Count)):"; $bad | Select-Object -First 15 | ForEach-Object { '  ' + $_.Trim() } } else { 'Log check: clean' }
+}
 
-
-
-
-
-
-
-
-
-
+. (Join-Path $PSScriptRoot 'lock.ps1')
+$lock = Enter-BridgeLock
+try {
+  if ($Import) { $Command = 'MAP IMPORTADD FILE="' + (Resolve-Path $Import).Path + '"'; $logStart = Get-LogSize }
+  if ($File) {
+    $lines = Get-Content $File | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') }
+    $n = 0; foreach ($l in $lines) { $n++; Send-Cmd $l.Trim() | Out-Null; if ($n % 10 -eq 0) { "$n / $($lines.Count)" } }
+    "Finished $n commands."
+  } elseif ($Command) { Send-Cmd $Command; if ($Import) { Show-ImportProblems $logStart } }
+  else { throw 'Give a command, -Import file, or -File list.' }
+} finally { Exit-BridgeLock $lock }

@@ -39,6 +39,9 @@ public class UdkMenu {
 }
 '@
 }
+. (Join-Path $PSScriptRoot 'lock.ps1')
+$lock = Enter-BridgeLock
+try {
 $p = Get-Process UDK | Select-Object -First 1
 $main = $p.MainWindowHandle
 $items = [UdkMenu]::Items($main)
@@ -72,3 +75,4 @@ if ($btn -eq [IntPtr]::Zero) { [void][UdkMenu]::PostMessage($dlg, 0x0111, [IntPt
 Start-Sleep 2
 & (Join-Path $PSScriptRoot 'udk.ps1') 'FLUSHLOG' -TimeoutSec $TimeoutSec | Out-Null
 if (Test-Path $Path) { "Saved: $Path ($([int]((Get-Item $Path).Length/1MB)) MB)" } else { "Save not confirmed: $Path missing" }
+} finally { Exit-BridgeLock $lock }

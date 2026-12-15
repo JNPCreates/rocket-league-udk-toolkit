@@ -8,7 +8,9 @@ Marks: (verified) = it was run in the editor and/or in Rocket League. Everything
 - Sends the command with `WM_SETTEXT`, then posts `WM_CHAR` Enter. It never moves the mouse, presses keys, uses the clipboard or changes focus.
 - `Wait-Idle` runs before and after every command. It checks for visible pop-ups from UDK and needs two quiet checks in a row (default timeout 600 s). It handles these dialogs on its own:
   `Incompatible FBX`, the `Message` "successfully saved", `Many Actors`, `Map Check`, `Confirm Save As`, `Lighting Build Options`, `Lighting Results`, `Load Errors`, `Updating Changed Materials` (Cancel), `Overwrite existing`. Busy windows (`Please Wait`, `Progress`, `Compiling`, `Building`, `Save As`, `Open`) just mean wait.
-- **Unknown dialogs throw** with their full text, so nothing gets clicked blindly. To support a new one, run `udkwin.ps1 list` and `udkwin.ps1 read <hwnd>`, then add an `elseif` in `Wait-Idle`.
+- **Unknown dialogs throw** with their full text, so nothing gets clicked blindly. To support a new one, run `udkwin.ps1 list` and `udkwin.ps1 read <hwnd>`, then add an `elseif` in `Wait-Idle` (when to do that: AGENTS.md section 12).
+- **Lock:** every bridge script takes the named mutex in `lock.ps1`, so calls from different terminals or agents queue up.
+- **Import log check:** after `-Import`, `udk.ps1` flushes the log and prints any `Unknown property` / `Failed to compile` / `Failed to find object` / `Failed to load` lines from that import.
 
 ```powershell
 .\bridge\udk.ps1 'ACTOR SELECT NONE'
@@ -105,7 +107,3 @@ End Map
 ## 7. Big imports
 
 A paste or import of thousands of actors keeps UDK busy after the command returns. Wait (`FLUSHLOG` + about 30 s) before the next command. Then check the import by selecting an actor you know by name.
-
-## 8. Fast iteration
-
-Keep UDK open. Import or move only the actors that changed (`udkmove.ps1 -Name Ring1 -Delta "0,0,300"`), then take a screenshot. Save only at checkpoints. Run lighting builds and full rebuilds only right before an in-game test.

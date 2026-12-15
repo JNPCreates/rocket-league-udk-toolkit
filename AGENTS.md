@@ -1,6 +1,6 @@
 # AGENTS.md
 
-How an AI coding agent works in this repo. The user's own instructions come first. If the user hasn't given you a task yet, start with `AGENT_PROMPT.md`.
+How an AI coding agent works in this repo. This file is the authority on agent behavior. Other docs hold technical facts (`docs/`), onboarding (`AGENT_PROMPT.md`) and the human introduction (`README.md`). The user's own instructions come first.
 
 ## 1. Project overview
 This toolkit lets an agent build Rocket League custom maps in UDK 2015 end to end:
@@ -19,7 +19,8 @@ The user describes the map and playtests it. You do the building, checking and f
 ## 3. Repository structure
 | Path | Purpose |
 |---|---|
-| `bridge/udk.ps1` | Send editor commands, import T3D files, run command lists. Handles known pop-ups. |
+| `bridge/udk.ps1` | Send editor commands, import T3D files, run command lists. Handles known pop-ups. Checks the log after every `-Import`. |
+| `bridge/lock.ps1` | Cross-process lock used by every bridge script: parallel calls queue up instead of crashing UDK |
 | `bridge/udksave.ps1` | Save the open map (File > Save As through window messages; `-Quiet` is experimental) |
 | `bridge/udkmove.ps1` | Move, rotate or scale one actor (saves and restores the clipboard) |
 | `bridge/udkwin.ps1` | List, read and click UDK windows; `shot` = screenshot of the editor |
@@ -29,30 +30,35 @@ The user describes the map and playtests it. You do the building, checking and f
 | `kismet/logic/gen_kismet_v2.py` | Ring and checkpoint course logic: order, respawn, reset button, timer and HUD |
 | `kismet/logic/kismet_dump.py` | Reads a map's Kismet back out |
 | `rl/rl_test_map.py`, `rl/rl_rcon.py`, `rl/rl_record_fast.py` | Load a map in game, send RCON commands, record the car's path |
+| `tools/new_project.py` | Creates `projects/<Map>/` from the template |
+| `tools/verify_map.py` | Checks a saved map file (level 4): not empty, expected actors, Kismet, navigation |
+| `tools/deploy_map.py` | Copies a map to `mods\<Map>\` only, refuses broken files, keeps versioned builds |
+| `projects/<Map>/` | One folder per map: PROJECT, DESIGN, STATUS, TESTING docs, config, generators, builds (section 14) |
 | `examples/` | Minimal Kismet example; a sample ring-course config |
 | `docs/GUIDE.md`, `docs/KISMET.md` | The technical reference: verified rules and formats |
 
 ## 4. Required documentation
-Before your first build, read `docs/GUIDE.md`. Before writing game logic, read `docs/KISMET.md`. They hold the rules that cost hours to find, such as: BUILDPATHS before saving, how collision works in RL, that RL can't render new UDK Materials, the HUD text pattern, and the editor crash list. Don't re-derive what they already settle.
+If the map already has a folder, read `projects/<Map>/STATUS.md`, `DESIGN.md` and `PROJECT.md` first. Before your first build, read `docs/GUIDE.md`. Before writing game logic, read `docs/KISMET.md`. They hold the rules that cost hours to find, such as: BUILDPATHS before saving, how collision works in RL, that RL can't render new UDK Materials, the HUD text pattern, and the editor crash list. Don't re-derive what they already settle.
 
 ## 5. Development principles
 - **Generate, don't hand-place.** The map comes from a generator script plus data files (JSON) in the user's project. Re-running the generator rebuilds the map. Never leave important state only inside the editor.
-- **Small, fast steps.** Change only what changed: import or move just those actors, then check. Lighting builds and full rebuilds only when the user asks, or right before an in-game test.
+- **Small, fast steps.** Change only what changed: import or move just those actors, then check.
+- **Lighting builds** (`BUILDLIGHTING`): only when the user asks. **Full rebuilds** (the whole build into a fresh map): only when an in-game test needs one or after a crash. Say so first if it will take more than about a minute.
 - **One source of truth.** Positions, sizes and names live in the data file. The T3D, the Kismet and the collision are all derived from it, so they can't drift apart.
 - **Readable generators.** Use clear names, constants for sizes in Unreal units (uu), and a short docstring with usage. Give actors stable names with a map prefix (`MM_Ring_012`), so Kismet and later edits can find them.
-- **No clipboard.** The user may be working on the same PC.
+- **No clipboard.** The user may be working on the same PC. The one exception is `udkmove.ps1`, which saves and restores the clipboard; use it only if the user allows it. Otherwise change the generator and re-import the actor.
 
 ## 6. Implementation workflow
-1. Understand the requested change and what "working" means for it.
+1. Understand the requested change and what "working" means for it. Read the project's `STATUS.md`.
 2. Inspect the current generator, data and map (dump the Kismet or read the T3D if needed).
 3. List the affected files, actors, volumes and logic.
 4. Implement the change in the generator or data.
-5. Import only the affected geometry or logic.
-6. `FLUSHLOG`, then check `UDKGame\Logs\Launch.log` for `Unknown property`, `Failed to compile`, `Failed to find object`.
+5. Import only the affected actors (T3D). Logic changes go through the Kismet writer on the saved map (section 10); T3D imports can't carry Kismet.
+6. Read the log check that `udk.ps1 -Import` prints (`Unknown property`, `Failed to compile`, `Failed to find object`...). For other commands, run `FLUSHLOG` and read `Launch.log` yourself.
 7. Take screenshots of the change (use the camera marker trick in GUIDE section 4) and **look at them**.
 8. Compare the result with the request: position, scale, alignment, colour, logic.
 9. Fix differences and repeat from step 4.
-10. Report what was done, what was verified and what is still open (section 16).
+10. Update `projects/<Map>/STATUS.md`, then report what was done, the verification level reached and what is still open (section 16).
 
 ## 7. Map design standards
 - **Scale:** design around the car and ball. Approximate sizes: car hitbox about 120 x 85 x 36 uu (Octane); ball radius about 93 uu; max car speed 2300 uu/s. The standard soccar field is about 8192 x 10240 uu with walls about 2044 uu high. Openings, ramps and rings must fit a car at speed with margin.
@@ -70,7 +76,7 @@ Before your first build, read `docs/GUIDE.md`. Before writing game logic, read `
 
 ## 9. UDK bridge operations
 - Control UDK only through `bridge/`. Don't inject mouse or keyboard input. Screenshot only the UDK or RL window.
-- Run one bridge command at a time; overlapping calls during a modal dialog crash UDK. Run long imports in the background and wait for them to finish.
+- One bridge command at a time; overlapping calls during a modal dialog crash UDK. `lock.ps1` enforces this across processes: a second caller waits. Don't bypass the bridge scripts. Run long imports in the background and wait for them to finish.
 - `MAP IMPORTADD` renames the level package after the first actor, so use `write_import()` (it puts the Note named after the map first).
 - Big imports keep UDK busy after the command returns. Wait, then confirm by selecting an actor you know by name.
 
@@ -80,21 +86,30 @@ Before your first build, read `docs/GUIDE.md`. Before writing game logic, read `
 - Use the patterns in `docs/KISMET.md` that are verified in game (HUD text from a CarSpawned chain with no target; Touch with `MaxTriggerCount=0`; zero the velocity after Teleport).
 - Think through edge cases: respawn while the timer runs, touching a checkpoint early, finishing twice, the ball touching triggers.
 
-## 11. Testing and visual verification
-- **Editor:** log clean, screenshots match the request, actor counts as expected.
-- **Saved file:** the map reloads, expected actor names are present, and the Kismet dump is correct.
-- **In game:** copy to `mods\<Name>\<Name>.upk`, then run `rl_test_map.py <Name> --flush <Other>`. PASS needs the map loaded and no FellOutOfWorld. Use `rl_record_fast.py` to check driving paths for teleports or bounces, and `winshot.ps1` to look at the result.
-- Screenshots go stale if the monitor sleeps. If two very different camera shots look identical, verify through the log instead.
+## 11. Verification levels
+Always report the **highest level you actually verified**, and how.
+
+| Level | Meaning | How |
+|---|---|---|
+| 1 | Generator runs without errors | run it |
+| 2 | UDK imports without relevant log errors | `udk.ps1 -Import` log check |
+| 3 | Visuals match the request | screenshots you looked at (camera marker trick, GUIDE section 4) |
+| 4 | Saved package and Kismet are correct | `tools/verify_map.py`, `kismet_dump.py` |
+| 5 | Rocket League loads the map without errors | `rl/rl_test_map.py` (load, FellOutOfWorld, PhysMat, missing assets) |
+| 6 | Gameplay works as specified | drive it: `rl_record_fast.py` paths, RCON car position, `winshot.ps1` screenshots of checkpoints, HUD, respawn |
+| 7 | The user's playtest confirms it | the user says so |
+
+Level 5 does **not** prove gameplay. Scoring, triggers and invisible collision need level 6. Screenshots go stale if the monitor sleeps: if two very different camera shots look identical, verify through the log instead.
 
 ## 12. Error handling and recovery
-- "UDK shows a dialog I don't know": read it (`udkwin.ps1 read <hwnd>`) and decide the safe answer. Never click unknown dialogs blindly. If it's safe and recurring, add a handler in `Wait-Idle`.
+- "UDK shows a dialog I don't know": read it (`udkwin.ps1 read <hwnd>`). If the safe answer is obvious (an informational OK, or a warning about your own change), answer it and add a handler in `Wait-Idle` for next time. If it isn't obvious (anything about saving, overwriting or deleting the user's data), stop and ask the user. Never click without reading.
 - UDK crashed or froze: restart it, reload the last saved map, and re-import from the generator. This is why state must live in files.
 - An import misbehaved: find the cause in the log first, then fix the generator. Don't patch around it in the editor.
 - Rocket League shows an old version: it caches same-named packages, so load a different map first.
 - Don't repeat the same failing step. After two failed attempts, change the approach or report the blocker.
 
 ## 13. Safety and file protection
-- Never modify stock game files. Write only to `CookedPCConsole\mods\<Name>\`.
+- Never modify stock game files. Deploy only with `tools/deploy_map.py` (it writes only to `CookedPCConsole\mods\<Name>\` and keeps versioned builds).
 - Ask before loading a map in a running game, because the user may be playing.
 - Don't overwrite the user's maps or data without a copy. Never write the Kismet output over its input map (the writer refuses).
 - Don't change the user's settings files or global config.
@@ -109,17 +124,23 @@ When you learn something the hard way, add it to `docs/GUIDE.md` or `docs/KISMET
 
 Never promote an [Unverified] item without testing it. Correct or remove entries that turn out to be wrong.
 
+**Project continuity:** every map has `projects/<Map>/` (create it with `tools/new_project.py`). Map-specific knowledge goes there, not into `docs/`:
+- `PROJECT.md`: what the map is, names, build command, last working build;
+- `DESIGN.md`: approved decisions and intentional dimensions;
+- `STATUS.md`: done (with levels), next, known problems, approaches that failed;
+- `TESTING.md`: checks and the user's playtest notes.
+
+Update `STATUS.md` before you end a session, so the next agent can continue without asking.
+
 ## 15. Definition of completion
 Writing a T3D, finishing an import or running a command **does not** mean the feature works. A task is complete when:
 - the change exists in the generator or data (reproducible), not only in the editor;
-- the editor log is clean for the change;
-- screenshots show the requested result;
-- for gameplay or collision changes: the map was saved with BUILDPATHS and tested in game (or the user was asked to playtest because the game was in use);
-- the docs were updated if you learned something new.
+- it reached the level its type needs: level 3 for visual changes; level 6 for gameplay or collision changes (saved with BUILDPATHS, deployed, driven in game);
+- `STATUS.md` is updated, plus the docs if you learned something new.
 
-If any of these steps were skipped, the task is not complete. Say so.
+If the game was in use and you couldn't reach level 6, the task is **not complete**. Report the level you did reach, and say what the user should playtest.
 
 ## 16. Communication and reporting
 - Keep reports short: what changed, what you verified and how, what is still open.
-- State plainly what was verified in the editor, in the saved file and in game. Never imply a test you didn't run.
+- State the verification level and how you reached it. Never imply a test you didn't run.
 - Give the user the exact next action only when it needs them (for example, "playtest ring 12 to 20").

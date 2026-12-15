@@ -7,6 +7,9 @@
 param([Parameter(Mandatory)][string]$Name, [string]$Location, [string]$Delta, [Nullable[int]]$Yaw, [Nullable[int]]$Pitch, [Nullable[double]]$Scale)
 $ErrorActionPreference = 'Stop'
 $u = Join-Path $PSScriptRoot 'udk.ps1'
+. (Join-Path $PSScriptRoot 'lock.ps1')
+$lock = Enter-BridgeLock
+try {
 $t0 = Get-Date
 # your clipboard is yours: save it and put it back afterwards (this tool has to use copy/paste)
 $userClip = try { Get-Clipboard -Raw -ErrorAction Stop } catch { $null }
@@ -47,3 +50,4 @@ $nn = [regex]::Match($cb, 'Begin Actor Class=\w+ Name=(\w+)').Groups[1].Value
 $nl = [regex]::Match($cb, '\n\s*Location=\(([^)]*)\)').Groups[1].Value
 "moved $Name -> $nn at ($nl) in $([math]::Round(((Get-Date) - $t0).TotalSeconds, 1)) s"
 if ($null -ne $userClip) { Set-Clipboard -Value $userClip } else { Set-Clipboard -Value $null }
+} finally { Exit-BridgeLock $lock }

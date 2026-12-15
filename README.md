@@ -19,6 +19,9 @@ No manual placing, no Ctrl+V pasting, no clicking through Kismet. The scripts al
 | Generate game logic | `kismet/logic/gen_kismet_v2.py` | JSON course in, Kismet out: ordered rings, checkpoints, respawn, reset button, timer and HUD |
 | Read Kismet back out | `kismet/logic/kismet_dump.py` | Dumps a map's Kismet so you can check what was written |
 | Generate world T3D | `world/t3d_world.py` | Convex BlockingVolumes (checked), collision-off meshes, an import file that starts with the Note named after the map |
+| Check a saved map | `tools/verify_map.py` | Catches empty saves, missing actors, missing Kismet or navigation |
+| Deploy safely | `tools/deploy_map.py` | Copies only into `mods\<Map>\`, refuses broken files, keeps versioned builds |
+| Keep map state between sessions | `tools/new_project.py` | `projects/<Map>/` with design, status and testing notes, so any agent can continue |
 | Test in game | `rl/rl_test_map.py` | Loads the map through BakkesMod RCON and reads RL's log: PASS/FAIL |
 | Record the car's path | `rl/rl_record_fast.py` | Car position about 10 times a second over RCON, saved as CSV (finds teleports and bounces) |
 | Screenshot Rocket League | `bridge/winshot.ps1` | Captures that one window, not the whole screen |
@@ -73,7 +76,7 @@ python -I kismet\logic\gen_kismet_v2.py examples\ring_course\example_course_v2.j
 python -I kismet\pkgwriter\kismet_write.py C:\UDK\...\MyMap.udk C:\work\course_kismet.t3d C:\work\MyMap.udk
 
 # 5. copy to the mods folder and test in game
-Copy-Item C:\work\MyMap.udk "$env:RL_COOKED\mods\MyMap\MyMap.upk"
+python -I tools\deploy_map.py C:\work\MyMap.udk MyMap
 python rl\rl_test_map.py MyMap
 ```
 
@@ -83,12 +86,7 @@ Import the actors that the Kismet refers to (`course_actors.t3d`: trigger volume
 
 - [docs/GUIDE.md](docs/GUIDE.md): how the bridge works, editor commands, T3D formats, and the hard-won gotchas (collision, materials, HUD, crashes)
 - [docs/KISMET.md](docs/KISMET.md): the Kismet text format, port tables, and patterns that work in Rocket League
-- [AGENTS.md](AGENTS.md): rules for AI agents that drive this toolkit
-
-## Rules of thumb
-
-- Run one bridge command at a time. Overlapping commands during a modal dialog crash UDK.
-- Never edit stock game files. Test maps go only in `CookedPCConsole\mods\<Name>\<Name>.upk`.
+- [AGENTS.md](AGENTS.md): how agents work here: workflow, verification levels, safety, definition of done
 
 ## License
 
