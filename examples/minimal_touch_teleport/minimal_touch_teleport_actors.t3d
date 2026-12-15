@@ -1,0 +1,89 @@
+Begin Map
+   Begin Level
+      Begin Actor Class=TriggerVolume Name=SR_TestVolume Archetype=TriggerVolume'Engine.Default__TriggerVolume'
+         Begin Brush Name=Model_SR_TestVolume
+            Begin PolyList
+               Begin Polygon
+                  Origin   -00300.000000,-00300.000000,-00200.000000
+                  Normal   -00001.000000,+00000.000000,+00000.000000
+                  TextureU +00000.000000,+00001.000000,+00000.000000
+                  TextureV +00000.000000,+00000.000000,-00001.000000
+                  Vertex   -00300.000000,-00300.000000,-00200.000000
+                  Vertex   -00300.000000,-00300.000000,+00200.000000
+                  Vertex   -00300.000000,+00300.000000,+00200.000000
+                  Vertex   -00300.000000,+00300.000000,-00200.000000
+               End Polygon
+               Begin Polygon
+                  Origin   +00300.000000,+00300.000000,-00200.000000
+                  Normal   +00001.000000,+00000.000000,+00000.000000
+                  TextureU +00000.000000,+00001.000000,+00000.000000
+                  TextureV +00000.000000,+00000.000000,-00001.000000
+                  Vertex   +00300.000000,+00300.000000,-00200.000000
+                  Vertex   +00300.000000,+00300.000000,+00200.000000
+                  Vertex   +00300.000000,-00300.000000,+00200.000000
+                  Vertex   +00300.000000,-00300.000000,-00200.000000
+               End Polygon
+               Begin Polygon
+                  Origin   +00300.000000,-00300.000000,-00200.000000
+                  Normal   +00000.000000,-00001.000000,+00000.000000
+                  TextureU +00001.000000,+00000.000000,+00000.000000
+                  TextureV +00000.000000,+00000.000000,-00001.000000
+                  Vertex   +00300.000000,-00300.000000,-00200.000000
+                  Vertex   +00300.000000,-00300.000000,+00200.000000
+                  Vertex   -00300.000000,-00300.000000,+00200.000000
+                  Vertex   -00300.000000,-00300.000000,-00200.000000
+               End Polygon
+               Begin Polygon
+                  Origin   -00300.000000,+00300.000000,-00200.000000
+                  Normal   +00000.000000,+00001.000000,+00000.000000
+                  TextureU +00001.000000,+00000.000000,+00000.000000
+                  TextureV +00000.000000,+00000.000000,-00001.000000
+                  Vertex   -00300.000000,+00300.000000,-00200.000000
+                  Vertex   -00300.000000,+00300.000000,+00200.000000
+                  Vertex   +00300.000000,+00300.000000,+00200.000000
+                  Vertex   +00300.000000,+00300.000000,-00200.000000
+               End Polygon
+               Begin Polygon
+                  Origin   -00300.000000,-00300.000000,-00200.000000
+                  Normal   +00000.000000,+00000.000000,-00001.000000
+                  TextureU +00001.000000,+00000.000000,+00000.000000
+                  TextureV +00000.000000,+00001.000000,+00000.000000
+                  Vertex   -00300.000000,-00300.000000,-00200.000000
+                  Vertex   -00300.000000,+00300.000000,-00200.000000
+                  Vertex   +00300.000000,+00300.000000,-00200.000000
+                  Vertex   +00300.000000,-00300.000000,-00200.000000
+               End Polygon
+               Begin Polygon
+                  Origin   -00300.000000,+00300.000000,+00200.000000
+                  Normal   +00000.000000,+00000.000000,+00001.000000
+                  TextureU +00001.000000,+00000.000000,+00000.000000
+                  TextureV +00000.000000,+00001.000000,+00000.000000
+                  Vertex   -00300.000000,+00300.000000,+00200.000000
+                  Vertex   -00300.000000,-00300.000000,+00200.000000
+                  Vertex   +00300.000000,-00300.000000,+00200.000000
+                  Vertex   +00300.000000,+00300.000000,+00200.000000
+               End Polygon
+            End PolyList
+         End Brush
+         Begin Object Class=BrushComponent Name=BrushComponent0 ObjName=BrushComponent_SR_TestVolume Archetype=BrushComponent'Engine.Default__TriggerVolume:BrushComponent0'
+            Brush=Model'Model_SR_TestVolume'
+         End Object
+         Brush=Model'Model_SR_TestVolume'
+         BrushComponent=BrushComponent'BrushComponent_SR_TestVolume'
+         CollisionComponent=BrushComponent'BrushComponent_SR_TestVolume'
+         Components(0)=BrushComponent'BrushComponent_SR_TestVolume'
+         Location=(X=0.000000,Y=-6000.000000,Z=200.000000)
+         Rotation=(Pitch=0,Yaw=0,Roll=0)
+         Name="SR_TestVolume"
+         ObjectArchetype=TriggerVolume'Engine.Default__TriggerVolume'
+      End Actor
+      Begin Actor Class=PathNode Name=SR_TestTarget Archetype=PathNode'Engine.Default__PathNode'
+         Location=(X=0.000000,Y=0.000000,Z=200.000000)
+         Rotation=(Pitch=0,Yaw=16384,Roll=0)
+         Name="SR_TestTarget"
+         ObjectArchetype=PathNode'Engine.Default__PathNode'
+      End Actor
+   End Level
+Begin Surface
+End Surface
+End Map

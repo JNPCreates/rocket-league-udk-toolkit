@@ -1,0 +1,210 @@
+{
+ "_source": "course.json",
+ "_mode": "v1 (temporary pads)",
+ "sequence": "Main_Sequence",
+ "name_base": 9000,
+ "marker_class": "PathNode",
+ "rings": [
+  {
+   "id": 1,
+   "section": 1,
+   "trigger": "SR_CP_01",
+   "actor": "SR_Ring_01",
+   "material": null,
+   "timeout_s": 8,
+   "trigger_volume": {
+    "center": [
+     -15881.0,
+     -25227.9,
+     6150.0
+    ],
+    "rotation": [
+     998,
+     0,
+     0
+    ],
+    "radius": 680,
+    "depth": 200
+   }
+  },
+  {
+   "id": 2,
+   "section": 1,
+   "trigger": "SR_CP_02",
+   "actor": "SR_Ring_02",
+   "material": null,
+   "timeout_s": 8,
+   "trigger_volume": {
+    "center": [
+     -13581.0,
+     -25227.9,
+     6400.0
+    ],
+    "rotation": [
+     1115,
+     1366,
+     0
+    ],
+    "radius": 680,
+    "depth": 200
+   }
+  },
+  {
+   "id": 3,
+   "section": 1,
+   "trigger": "SR_CP_03",
+   "actor": "SR_Ring_03",
+   "material": null,
+   "timeout_s": 8,
+   "trigger_volume": {
+    "center": [
+     -11262.7,
+     -24606.7,
+     6650.0
+    ],
+    "rotation": [
+     1205,
+     4367,
+     0
+    ],
+    "radius": 380,
+    "depth": 200
+   }
+  },
+  {
+   "id": 4,
+   "section": 1,
+   "trigger": "SR_CP_04",
+   "actor": "SR_Ring_04",
+   "material": null,
+   "timeout_s": 8,
+   "trigger_volume": {
+    "center": [
+     -9249.9,
+     -23299.6,
+     6950.0
+    ],
+    "rotation": [
+     1051,
+     5277,
+     0
+    ],
+    "radius": 380,
+    "depth": 200
+   }
+  }
+ ],
+ "pads": [
+  {
+   "id": 0,
+   "trigger": null,
+   "marker": "SR_Respawn_Start",
+   "next_ring": 0,
+   "marker_location": [
+    -20281.0,
+    -25227.9,
+    6077.0
+   ],
+   "marker_rotation": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 1,
+   "trigger": "SR_CP_02",
+   "marker": "SR_Respawn_03",
+   "next_ring": 2,
+   "marker_location": [
+    -11807.2,
+    -24849.0,
+    6580.8
+   ],
+   "marker_rotation": [
+    1205,
+    4367,
+    0
+   ]
+  }
+ ],
+ "fail_triggers": [
+  {
+   "trigger": "SR_FailZone",
+   "retrigger_delay": 1.0,
+   "volume": {
+    "location": [
+     0,
+     0,
+     500.0
+    ],
+    "extent": [
+     60000,
+     60000,
+     500.0
+    ]
+   }
+  }
+ ],
+ "respawn_action": "Teleport",
+ "zero_velocity": true,
+ "spawn_delay": 0.1,
+ "retrigger_delay": 0.5,
+ "reset_buttons": [
+  {
+   "action": "ChatPreset1",
+   "poll": 0.02
+  },
+  {
+   "action": "ResetTraining",
+   "poll": 0.02,
+   "delay": 0.3
+  }
+ ],
+ "timeout": {
+  "enabled": false,
+  "default_s": 10
+ },
+ "highlight": {
+  "enabled": false,
+  "material": null,
+  "normal_material": null,
+  "actor_class": "InterpActor",
+  "material_class": "MaterialInstanceConstant",
+  "material_index": 0
+ },
+ "hud": {
+  "tick": 0.1,
+  "life_ticks": 1.8,
+  "scale": 2.0,
+  "big_scale": 3.0,
+  "time_label": "TIME  ",
+  "time_offset": [
+   -150,
+   -220
+  ],
+  "ring_label": "RING  ",
+  "ring_offset": [
+   -150,
+   -170
+  ],
+  "checkpoint_label": "CHECKPOINT %d",
+  "checkpoint_offset": [
+   -220,
+   -60
+  ],
+  "checkpoint_seconds": 2.0,
+  "missed_text": "MISSED RING",
+  "missed_offset": [
+   -200,
+   -110
+  ],
+  "finish_label": "FINISHED  ",
+  "finish_offset": [
+   -250,
+   -60
+  ],
+  "finish_seconds": 8.0
+ },
+ "_doc": "Small sample for gen_kismet_v2.py: 4 rings of the v1 course, start pad + 1 temporary pad (touching ring 2 trigger = pad 1, respawn at ring 3 respawn point). Keys: rings[] {trigger, actor, material, timeout_s, trigger_volume{center,rotation,radius,depth}}, pads[] (pad 0 = start) {trigger (None for start), marker, next_ring (0-based ring index), marker_location, marker_rotation, trigger_volume{center,radius,height,yaw}}, fail_triggers, reset_buttons[{action, poll, delay}], respawn_action Teleport|SetCarTransform|Both, zero_velocity, timeout{enabled, default_s}, highlight{enabled, material, normal_material, actor_class}, hud{...}. Full configs: course_to_kismet_v2.py."
+}

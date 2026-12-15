@@ -1,0 +1,39 @@
+Begin Object Class=SeqEvent_Touch Name=SeqEvent_Touch_9000
+   Originator=TriggerVolume'SR_TestVolume'
+   MaxTriggerCount=0
+   ReTriggerDelay=0.500000
+   OutputLinks(0)=(Links=((LinkedOp=SeqAct_Teleport'SeqAct_Teleport_9001',InputLinkIdx=0)),LinkDesc="Touched")
+   ObjInstanceVersion=2
+   ParentSequence=Sequence'Main_Sequence'
+   ObjPosX=0
+   ObjPosY=0
+   Name="SeqEvent_Touch_9000"
+   ObjectArchetype=SeqEvent_Touch'Engine.Default__SeqEvent_Touch'
+End Object
+Begin Object Class=SeqAct_Teleport Name=SeqAct_Teleport_9001
+   VariableLinks(0)=(LinkedVariables=(SeqVar_Player'SeqVar_Player_9002'),LinkDesc="Target")
+   VariableLinks(1)=(LinkedVariables=(SeqVar_Object'SeqVar_Object_9003'),LinkDesc="Destination")
+   ObjInstanceVersion=2
+   ParentSequence=Sequence'Main_Sequence'
+   ObjPosX=300
+   ObjPosY=0
+   Name="SeqAct_Teleport_9001"
+   ObjectArchetype=SeqAct_Teleport'Engine.Default__SeqAct_Teleport'
+End Object
+Begin Object Class=SeqVar_Player Name=SeqVar_Player_9002
+   ObjInstanceVersion=1
+   ParentSequence=Sequence'Main_Sequence'
+   ObjPosX=280
+   ObjPosY=150
+   Name="SeqVar_Player_9002"
+   ObjectArchetype=SeqVar_Player'Engine.Default__SeqVar_Player'
+End Object
+Begin Object Class=SeqVar_Object Name=SeqVar_Object_9003
+   ObjValue=PathNode'SR_TestTarget'
+   ObjInstanceVersion=1
+   ParentSequence=Sequence'Main_Sequence'
+   ObjPosX=360
+   ObjPosY=150
+   Name="SeqVar_Object_9003"
+   ObjectArchetype=SeqVar_Object'Engine.Default__SeqVar_Object'
+End Object
