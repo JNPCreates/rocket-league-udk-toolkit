@@ -34,6 +34,23 @@ No manual placing, no Ctrl+V pasting, no clicking through Kismet. The scripts al
 
 Your agent does it. `AGENT_PROMPT.md` tells it to find your UDK and Rocket League folders, install the one Python package it needs, start the UDK editor and check the connection. You just need the requirements above installed.
 
+<details>
+<summary>Manual setup</summary>
+
+1. Clone the repo anywhere: `git clone https://github.com/JNPCreates/rocket-league-udk-toolkit`
+2. Install the RCON package: `pip install websockets`
+3. Point the scripts at your folders (in each PowerShell window, or set them once in Windows environment variables):
+   ```powershell
+   $env:UDK_ROOT  = 'C:\path\to\UDK'                                             # folder that contains UDKGame
+   $env:RL_COOKED = 'C:\path\to\rocketleague\TAGame\CookedPCConsole'
+   ```
+   If you put the repo inside your UDK folder, you can skip `UDK_ROOT`.
+4. Start the UDK editor (`Binaries\Win64\UDK.exe editor`) and leave it open.
+5. Test the connection from the repo folder: `.\bridge\udk.ps1 'ACTOR SELECT NONE'` should print `Done: ACTOR SELECT NONE`.
+6. For in-game tests: start Rocket League without anti-cheat, inject BakkesMod, and turn on RCON in BakkesMod's settings.
+
+</details>
+
 ## The loop: build, logic, save, play
 
 This is what the agent runs (you can run it by hand too):
