@@ -4,15 +4,23 @@
 #   udkmove.ps1 -Name TestRing1 -Yaw 0   /  -Scale 1.5
 # How: ACTOR SELECT NAME= -> EDIT COPY (exact T3D of that actor) -> edit text -> ACTOR DELETE -> EDIT PASTE.
 # UDK 2015 has no "move actor" console command, so this is the fastest exact way. Prints the actor's (possibly new) name.
-param([Parameter(Mandatory)][string]$Name, [string]$Location, [string]$Delta, [Nullable[int]]$Yaw, [Nullable[int]]$Pitch, [Nullable[double]]$Scale)
+param([Parameter(Mandatory)][string]$Name, [string]$Location, [string]$Delta, [Nullable[int]]$Yaw, [Nullable[int]]$Pitch, [Nullable[double]]$Scale, [string]$Session)
 $ErrorActionPreference = 'Stop'
 $u = Join-Path $PSScriptRoot 'udk.ps1'
 . (Join-Path $PSScriptRoot 'lock.ps1')
+$userClip = $null
 $lock = Enter-BridgeLock
 try {
+if ($Session) { $env:RLUDK_SESSION = $Session }
+Assert-BridgeSession
 $t0 = Get-Date
-# your clipboard is yours: save it and put it back afterwards (this tool has to use copy/paste)
-$userClip = try { Get-Clipboard -Raw -ErrorAction Stop } catch { $null }
+# your clipboard is yours: save every format on it (text, images, files...) and put it back in finally, even on errors
+Add-Type -AssemblyName System.Windows.Forms
+$userClip = New-Object System.Windows.Forms.DataObject
+try {
+  $cur = [System.Windows.Forms.Clipboard]::GetDataObject()
+  if ($cur) { foreach ($fmt in $cur.GetFormats($false)) { try { $d = $cur.GetData($fmt, $false); if ($null -ne $d) { $userClip.SetData($fmt, $d) } } catch {} } }
+} catch {}
 & $u 'ACTOR SELECT NONE' | Out-Null
 & $u "ACTOR SELECT NAME=$Name" | Out-Null
 Set-Clipboard -Value 'EMPTY'
@@ -49,5 +57,8 @@ $cb = Get-Clipboard -Raw
 $nn = [regex]::Match($cb, 'Begin Actor Class=\w+ Name=(\w+)').Groups[1].Value
 $nl = [regex]::Match($cb, '\n\s*Location=\(([^)]*)\)').Groups[1].Value
 "moved $Name -> $nn at ($nl) in $([math]::Round(((Get-Date) - $t0).TotalSeconds, 1)) s"
-if ($null -ne $userClip) { Set-Clipboard -Value $userClip } else { Set-Clipboard -Value $null }
-} finally { Exit-BridgeLock $lock }
+} finally {
+  if ($userClip) { try { if ($userClip.GetFormats().Count) { [System.Windows.Forms.Clipboard]::SetDataObject($userClip, $true, 5, 100) } else { [System.Windows.Forms.Clipboard]::Clear() } }
+  catch { Write-Warning "Could not restore your clipboard: $_" } }
+  Exit-BridgeLock $lock
+}

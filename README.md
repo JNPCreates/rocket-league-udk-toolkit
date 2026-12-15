@@ -20,7 +20,8 @@ No manual placing, no Ctrl+V pasting, no clicking through Kismet. The scripts al
 | Read Kismet back out | `kismet/logic/kismet_dump.py` | Dumps a map's Kismet so you can check what was written |
 | Generate world T3D | `world/t3d_world.py` | Convex BlockingVolumes (checked), collision-off meshes, an import file that starts with the Note named after the map |
 | Check a saved map | `tools/verify_map.py` | Catches empty saves, missing actors, missing Kismet or navigation |
-| Deploy safely | `tools/deploy_map.py` | Copies only into `mods\<Map>\`, refuses broken files, keeps versioned builds |
+| Reserve the editor | `bridge/session.ps1` | Several agents can share one UDK: a session keeps others from changing the open map mid-sequence |
+| Deploy safely | `tools/deploy_map.py` | Copies only into `mods\<Map>\`, refuses broken files, backs up first, keeps versioned builds, rolls back |
 | Keep map state between sessions | `tools/new_project.py` | `projects/<Map>/` with design, status and testing notes, so any agent can continue |
 | Test in game | `rl/rl_test_map.py` | Loads the map through BakkesMod RCON and reads RL's log: PASS/FAIL |
 | Record the car's path | `rl/rl_record_fast.py` | Car position about 10 times a second over RCON, saved as CSV (finds teleports and bounces) |
@@ -59,6 +60,9 @@ Your agent does it. `AGENT_PROMPT.md` tells it to find your UDK and Rocket Leagu
 This is what the agent runs (you can run it by hand too):
 
 ```powershell
+# 0. reserve the editor (add -Session MyMap to the bridge commands below when other agents share UDK)
+.\bridge\session.ps1 begin MyMap -Map MyMap
+
 # 1. open a base map and save it under your map's name (UDK's New Level dialog can't be scripted)
 .\bridge\udk.ps1 'MAP LOAD FILE="C:\UDK\...\Maps\Templates\Template_Soccar.umap"'
 .\bridge\udksave.ps1 -Path C:\UDK\...\Maps\MyMap\MyMap.udk
@@ -70,6 +74,7 @@ This is what the agent runs (you can run it by hand too):
 # 3. build paths (required for Rocket League), then save
 .\bridge\udk.ps1 'BUILDPATHS'
 .\bridge\udksave.ps1 -Path C:\UDK\...\Maps\MyMap\MyMap.udk
+.\bridge\session.ps1 end MyMap
 
 # 4. write the game logic into the saved file
 python -I kismet\logic\gen_kismet_v2.py examples\ring_course\example_course_v2.json --out C:\work\course
@@ -78,6 +83,7 @@ python -I kismet\pkgwriter\kismet_write.py C:\UDK\...\MyMap.udk C:\work\course_k
 # 5. copy to the mods folder and test in game
 python -I tools\deploy_map.py C:\work\MyMap.udk MyMap
 python rl\rl_test_map.py MyMap
+python -I tools\deploy_map.py --mark-good MyMap    # after it plays right; --rollback restores it later
 ```
 
 Import the actors that the Kismet refers to (`course_actors.t3d`: trigger volumes, respawn markers) before you save in step 3. The writer resolves actor names from the saved map.

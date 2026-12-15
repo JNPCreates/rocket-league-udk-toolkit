@@ -4,7 +4,8 @@
 # Usage: udk.ps1 'ACTOR SELECT NONE'
 #        udk.ps1 -Import 'C:\path\file.t3d'    (adds the file's actors to the open map)
 #        udk.ps1 -File 'C:\path\commands.txt'  (one command per line; # comments)
-param([string]$Command, [string]$Import, [string]$File, [int]$TimeoutSec = 600)
+#        add -Session <Name> while an editor session is active (see session.ps1)
+param([string]$Command, [string]$Import, [string]$File, [int]$TimeoutSec = 600, [string]$Session)
 $ErrorActionPreference = 'Stop'
 
 if (-not ('UdkBridge2' -as [type])) {
@@ -97,6 +98,8 @@ function Show-ImportProblems([long]$start) {
 . (Join-Path $PSScriptRoot 'lock.ps1')
 $lock = Enter-BridgeLock
 try {
+  if ($Session) { $env:RLUDK_SESSION = $Session }
+  Assert-BridgeSession
   if ($Import) { $Command = 'MAP IMPORTADD FILE="' + (Resolve-Path $Import).Path + '"'; $logStart = Get-LogSize }
   if ($File) {
     $lines = Get-Content $File | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') }

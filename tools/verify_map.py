@@ -5,13 +5,29 @@ Usage: python -I tools/verify_map.py <map.udk> [--expect NAME ...] [--expect-fil
 Checks:
 - the file is a real map (not the ~129-byte empty package that OBJ SAVEPACKAGE writes for maps), has TheWorld/PersistentLevel;
 - every --expect / --expect-file actor name exists; with --prefix, at least --min actors start with it;
-- Main_Sequence exists and holds at least --kismet-min sequence objects;
+- Main_Sequence exists and holds at least --kismet-min real sequence objects (events, actions, conditions, variables
+  inside Main_Sequence; the Sequence containers themselves don't count);
 - --buildpaths: navigation exists (PlayerStart/PathNode/Pylon objects present), a hint that BUILDPATHS ran before saving.
 Exit code 0 = all checks passed, 1 = a check failed.
 """
 import argparse, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kismet'))
 from upk import Package  # noqa: E402
+
+
+def kismet_objects(objs):
+    """objs: list of (name, class_name, outer_index) for exports 1..n. Returns how many Seq* objects (not Sequence
+    containers) sit inside Main_Sequence, directly or in a subsequence."""
+    def in_main(i):
+        seen = set()
+        while 0 < i <= len(objs) and i not in seen:
+            seen.add(i)
+            if objs[i - 1][0] == 'Main_Sequence':
+                return True
+            i = objs[i - 1][2]
+        return False
+    return sum(1 for name, cls, outer in objs
+               if cls and cls.startswith('Seq') and cls not in ('Sequence', 'PrefabSequence') and in_main(outer))
 
 
 def main():
@@ -43,7 +59,7 @@ def main():
     if a.prefix:
         n = sum(1 for k in names if k.startswith(a.prefix))
         check(n >= a.min, f'{n} objects named {a.prefix}* (need >= {a.min})')
-    seq = sum(1 for k, cls in names.items() for c in cls if c and c.startswith(('Seq', 'SeqAct', 'SeqEvent', 'SeqVar', 'SeqCond')))
+    seq = kismet_objects([(e['name'], P.class_name(i), e['outer']) for i, e in enumerate(P.exports, 1)])
     check('Main_Sequence' in names, 'Main_Sequence exists')
     if a.kismet_min:
         check(seq >= a.kismet_min, f'{seq} Kismet objects (need >= {a.kismet_min})')

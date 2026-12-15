@@ -6,7 +6,7 @@
 - Base map: <Template_Soccar / other>
 - Saved map: `<UDK_ROOT>\UDKGame\Content\Maps\<MapName>\<MapName>.udk`
 - Build command: `<e.g. powershell generators\build.ps1>`, takes about <N> min
-- Last working build: `builds\<file>` (<date>, verification level <n>)
+- Last working build: named in `builds\LAST_GOOD.txt` (set with `deploy_map.py --mark-good`); verification level <n>
 
 ## Folders
 config/ (data: layout, course, settings) · generators/ (scripts that write T3D/Kismet) · assets/ (meshes, textures you made)

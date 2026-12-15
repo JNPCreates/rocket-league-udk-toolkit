@@ -5,7 +5,7 @@
 #        udksave.ps1 -ListMenu      (prints the editor's menu items and IDs)
 # Why a dialog at all: UDK has no silent map-save command. File > Save Current Level still asks for a path when the map was
 # opened with MAP LOAD, and OBJ SAVEPACKAGE on a map package writes an empty (129-byte) file. Never use it for maps.
-param([string]$Path, [switch]$ListMenu, [switch]$Quiet, [int]$TimeoutSec = 900)
+param([string]$Path, [switch]$ListMenu, [switch]$Quiet, [int]$TimeoutSec = 900, [string]$Session)
 $ErrorActionPreference = 'Stop'
 if (-not ('UdkMenu' -as [type])) {
 Add-Type @'
@@ -42,6 +42,12 @@ public class UdkMenu {
 . (Join-Path $PSScriptRoot 'lock.ps1')
 $lock = Enter-BridgeLock
 try {
+if ($Session) { $env:RLUDK_SESSION = $Session }
+Assert-BridgeSession
+$sess = Get-BridgeSession
+if ($Path -and $sess -and $sess.map -and [IO.Path]::GetFileNameWithoutExtension($Path) -ne $sess.map) {
+  throw "Session '$($sess.owner)' is working on map '$($sess.map)'; refusing to save as '$Path'."
+}
 $p = Get-Process UDK | Select-Object -First 1
 $main = $p.MainWindowHandle
 $items = [UdkMenu]::Items($main)

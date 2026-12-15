@@ -1,9 +1,9 @@
 # Window helpers for the UDK editor (no mouse/keyboard use).
 #   udkwin.ps1 list                -> visible UDK windows (dialogs show up here)
 #   udkwin.ps1 read  <hwnd>        -> text and buttons of a dialog
-#   udkwin.ps1 click <hwnd> <text> -> press the button with that text in dialog <hwnd>
+#   udkwin.ps1 click <hwnd> <text> -> press the button with that text in dialog <hwnd> (takes the bridge lock; add -Session <Name> during a session)
 #   udkwin.ps1 shot  [path]        -> screenshot of the main UDK window (png)
-param([string]$Action = 'list', [string]$Hwnd, [string]$Text)
+param([string]$Action = 'list', [string]$Hwnd, [string]$Text, [string]$Session)
 if (-not ('UdkWin' -as [type])) {
 Add-Type -ReferencedAssemblies System.Drawing @'
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
@@ -38,6 +38,9 @@ if (-not $proc) { throw 'UDK is not running.' }
 switch ($Action) {
   'list'  { [UdkWin]::List([uint32]$proc.Id) }
   'read'  { [UdkWin]::Read([IntPtr][int64]$Hwnd) }
-  'click' { if ([UdkWin]::Click([IntPtr][int64]$Hwnd, $Text)) { "clicked '$Text'" } else { "button '$Text' not found" } }
+  'click' {   # clicking changes editor state: same lock and session rules as udk.ps1
+    . (Join-Path $PSScriptRoot 'lock.ps1'); $lock = Enter-BridgeLock
+    try { if ($Session) { $env:RLUDK_SESSION = $Session }; Assert-BridgeSession
+      if ([UdkWin]::Click([IntPtr][int64]$Hwnd, $Text)) { "clicked '$Text'" } else { "button '$Text' not found" } } finally { Exit-BridgeLock $lock } }
   'shot'  { if (-not $Hwnd) { $Hwnd = (Join-Path $env:TEMP 'udk_shot.png') }; [UdkWin]::Shot($proc.MainWindowHandle, $Hwnd); $Hwnd }
 }

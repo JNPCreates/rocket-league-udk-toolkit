@@ -11,7 +11,7 @@ Set RL_COOKED to your TAGame/CookedPCConsole folder (default: the Epic install p
 --flush: Rocket League caches a same-named map package, so reloading right after replacing the file can test the
          OLD version. Loading a different workshop map first avoids that.
 """
-import os, subprocess, sys, time
+import os, re, subprocess, sys, time
 
 COOKED = os.environ.get('RL_COOKED', r'C:\Program Files\Epic Games\rocketleague\TAGame\CookedPCConsole')
 LOG = os.path.join(os.environ['USERPROFILE'], 'Documents', 'My Games', 'Rocket League', 'TAGame', 'Logs', 'Launch.log')
@@ -24,6 +24,24 @@ def upk(name):
 
 def load(name):
     subprocess.run([sys.executable, RCON, f'load_workshop "{upk(name)}"'], check=True, capture_output=True)
+
+
+def loaded_map(log_text):
+    """Package name of the LAST map loaded in this log text (None if no LoadMap line)."""
+    maps = re.findall(r'LoadMap:\s*([^?\r\n]+)', log_text)
+    return os.path.splitext(os.path.basename(maps[-1].strip().replace('\\', '/')))[0] if maps else None
+
+
+def analyze(log_text, name, ignore=()):
+    """Judge the log written after load_workshop. Returns (ok, details dict, lines worth showing)."""
+    lines = log_text.splitlines()
+    got = loaded_map(log_text)
+    fell = [l for l in lines if 'FellOutOfWorld' in l]
+    physmat = sum(1 for l in lines if "Accessed None 'PhysMat'" in l)
+    missing = [l for l in lines if 'Failed to load' in l and not any(x in l for x in ignore)]
+    loaded = got is not None and got.lower() == name.lower()
+    ok = loaded and not fell and not physmat and not missing
+    return ok, dict(loaded_map=got, fell_out_of_world=len(fell), physmat_none=physmat, failed_loads=len(missing)), fell[:3] + missing[:8]
 
 
 def main(argv):
@@ -46,13 +64,11 @@ def main(argv):
     time.sleep(wait)
     with open(LOG, 'rb') as fh:
         fh.seek(start); new = fh.read().decode('utf-8', 'replace')
-    loaded = 'LoadMap:' in new and name in new
-    fell = [l for l in new.splitlines() if 'FellOutOfWorld' in l]
-    physmat = new.count("Accessed None 'PhysMat'")
-    missing = [l for l in new.splitlines() if 'Failed to load' in l and not any(x in l for x in ignore)]
-    ok = loaded and not fell and not physmat and not missing
-    print(f'{name}: loaded={loaded} fell_out_of_world={len(fell)} physmat_none={physmat} failed_loads={len(missing)} -> {"PASS (level 5)" if ok else "FAIL"}')
-    for l in (fell[:3] + missing[:8]):
+    ok, d, show = analyze(new, name, ignore)
+    print(f'{name}: ' + ' '.join(f'{k}={v}' for k, v in d.items()) + f' -> {"PASS (level 5)" if ok else "FAIL"}')
+    if d['loaded_map'] and d['loaded_map'].lower() != name.lower():
+        print(f'   the game loaded {d["loaded_map"]}, not {name}')
+    for l in show:
         print('  ', l.strip()[:160])
     return 0 if ok else 1
 

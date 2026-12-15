@@ -9,7 +9,8 @@ Marks: (verified) = it was run in the editor and/or in Rocket League. Everything
 - `Wait-Idle` runs before and after every command. It checks for visible pop-ups from UDK and needs two quiet checks in a row (default timeout 600 s). It handles these dialogs on its own:
   `Incompatible FBX`, the `Message` "successfully saved", `Many Actors`, `Map Check`, `Confirm Save As`, `Lighting Build Options`, `Lighting Results`, `Load Errors`, `Updating Changed Materials` (Cancel), `Overwrite existing`. Busy windows (`Please Wait`, `Progress`, `Compiling`, `Building`, `Save As`, `Open`) just mean wait.
 - **Unknown dialogs throw** with their full text, so nothing gets clicked blindly. To support a new one, run `udkwin.ps1 list` and `udkwin.ps1 read <hwnd>`, then add an `elseif` in `Wait-Idle` (when to do that: AGENTS.md section 12).
-- **Lock:** every bridge script takes the named mutex in `lock.ps1`, so calls from different terminals or agents queue up.
+- **Lock:** every bridge script (and `udkwin.ps1 click`) takes the named mutex in `lock.ps1`, so calls from different terminals or agents queue up. That protects single commands only.
+- **Session:** `session.ps1 begin <Name> -Map <MapName>` reserves the editor for a whole sequence. Until `session.ps1 end <Name>`, commands without `-Session <Name>` (or `$env:RLUDK_SESSION`) are refused, and `udksave.ps1` refuses to save under another map name. A session idle for 20 minutes expires. The session file is `%TEMP%\rludk_session.json`.
 - **Import log check:** after `-Import`, `udk.ps1` flushes the log and prints any `Unknown property` / `Failed to compile` / `Failed to find object` / `Failed to load` lines from that import.
 
 ```powershell

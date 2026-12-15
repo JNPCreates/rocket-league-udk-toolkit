@@ -1,9 +1,10 @@
 """Create a per-map project folder from projects/_template.
 
 Usage: python -I tools/new_project.py <MapName> [--prefix MM_]
-Writes projects/<MapName>/ with PROJECT.md, DESIGN.md, STATUS.md, TESTING.md and the standard folders.
+Writes projects/<MapName>/ with PROJECT.md, DESIGN.md, STATUS.md, TESTING.md and the standard folders, and makes it
+its own local git repo (the toolkit repo ignores projects/), so the map's generators, config and notes keep a history.
 """
-import argparse, os, re, shutil
+import argparse, os, re, shutil, subprocess
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
@@ -21,7 +22,14 @@ def main():
     for f in ('PROJECT.md', 'TESTING.md'):
         p = os.path.join(dst, f); s = open(p, encoding='utf-8').read()
         open(p, 'w', encoding='utf-8').write(s.replace('<MapName>', a.name).replace('<MM_>', prefix))
-    print('created', dst, 'actor prefix', prefix)
+    with open(os.path.join(dst, '.gitignore'), 'w', encoding='utf-8') as f:
+        f.write('builds/*.upk\ngenerated/\n*.udk\n*.upk\n__pycache__/\n')
+    try:
+        subprocess.run(['git', 'init', '-q', dst], check=True)
+        git = 'local git repo (commit after each verified step; keep any remote private)'
+    except (OSError, subprocess.CalledProcessError):
+        git = 'git not found: no history for this project'
+    print('created', dst, 'actor prefix', prefix, '-', git)
 
 
 if __name__ == '__main__':

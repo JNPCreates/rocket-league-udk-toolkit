@@ -21,6 +21,7 @@ The user describes the map and playtests it. You do the building, checking and f
 |---|---|
 | `bridge/udk.ps1` | Send editor commands, import T3D files, run command lists. Handles known pop-ups. Checks the log after every `-Import`. |
 | `bridge/lock.ps1` | Cross-process lock used by every bridge script: parallel calls queue up instead of crashing UDK |
+| `bridge/session.ps1` | Reserves the editor for a whole sequence (load, import, save) so no other agent changes the open map in between |
 | `bridge/udksave.ps1` | Save the open map (File > Save As through window messages; `-Quiet` is experimental) |
 | `bridge/udkmove.ps1` | Move, rotate or scale one actor (saves and restores the clipboard) |
 | `bridge/udkwin.ps1` | List, read and click UDK windows; `shot` = screenshot of the editor |
@@ -32,7 +33,8 @@ The user describes the map and playtests it. You do the building, checking and f
 | `rl/rl_test_map.py`, `rl/rl_rcon.py`, `rl/rl_record_fast.py` | Load a map in game, send RCON commands, record the car's path |
 | `tools/new_project.py` | Creates `projects/<Map>/` from the template |
 | `tools/verify_map.py` | Checks a saved map file (level 4): not empty, expected actors, Kismet, navigation |
-| `tools/deploy_map.py` | Copies a map to `mods\<Map>\` only, refuses broken files, keeps versioned builds |
+| `tools/deploy_map.py` | Copies a map to `mods\<Map>\` only, refuses broken files, backs up first, keeps versioned builds; `--mark-good`, `--rollback` |
+| `tests/` | Regression tests for the safety checks: `python -m unittest discover -s tests` |
 | `projects/<Map>/` | One folder per map: PROJECT, DESIGN, STATUS, TESTING docs, config, generators, builds (section 14) |
 | `examples/` | Minimal Kismet example; a sample ring-course config |
 | `docs/GUIDE.md`, `docs/KISMET.md` | The technical reference: verified rules and formats |
@@ -77,6 +79,7 @@ If the map already has a folder, read `projects/<Map>/STATUS.md`, `DESIGN.md` an
 ## 9. UDK bridge operations
 - Control UDK only through `bridge/`. Don't inject mouse or keyboard input. Screenshot only the UDK or RL window.
 - One bridge command at a time; overlapping calls during a modal dialog crash UDK. `lock.ps1` enforces this across processes: a second caller waits. Don't bypass the bridge scripts. Run long imports in the background and wait for them to finish.
+- **Editor session:** before any sequence that depends on which map is open (load, import, build paths, save), run `bridge/session.ps1 begin <Name> -Map <MapName>`, pass `-Session <Name>` to every bridge command, and `session.ps1 end <Name>` when done, also after a failure. While another session holds the editor, your commands are refused: wait or tell the user; never use `-Force` on someone else's session without the user's OK.
 - `MAP IMPORTADD` renames the level package after the first actor, so use `write_import()` (it puts the Note named after the map first).
 - Big imports keep UDK busy after the command returns. Wait, then confirm by selecting an actor you know by name.
 
@@ -106,10 +109,11 @@ Level 5 does **not** prove gameplay. Scoring, triggers and invisible collision n
 - UDK crashed or froze: restart it, reload the last saved map, and re-import from the generator. This is why state must live in files.
 - An import misbehaved: find the cause in the log first, then fix the generator. Don't patch around it in the editor.
 - Rocket League shows an old version: it caches same-named packages, so load a different map first.
+- A deployed build is broken: `tools/deploy_map.py --rollback <Map>` restores the last build marked good (`--mark-good` after a level 5 or 6 pass).
 - Don't repeat the same failing step. After two failed attempts, change the approach or report the blocker.
 
 ## 13. Safety and file protection
-- Never modify stock game files. Deploy only with `tools/deploy_map.py` (it writes only to `CookedPCConsole\mods\<Name>\` and keeps versioned builds).
+- Never modify stock game files. Deploy only with `tools/deploy_map.py` (it writes only to `CookedPCConsole\mods\<Name>\`, backs up the deployed map first, replaces it atomically, checks it, and never deletes the last good build).
 - Ask before loading a map in a running game, because the user may be playing.
 - Don't overwrite the user's maps or data without a copy. Never write the Kismet output over its input map (the writer refuses).
 - Don't change the user's settings files or global config.
@@ -131,6 +135,8 @@ Never promote an [Unverified] item without testing it. Correct or remove entries
 - `TESTING.md`: checks and the user's playtest notes.
 
 Update `STATUS.md` before you end a session, so the next agent can continue without asking.
+
+The toolkit repo ignores `projects/<Map>/`. `new_project.py` makes each one its own local git repo (builds and generated output are ignored): commit generator, config and doc changes there after each verified step. Push it only to a private remote, and only if the user asks.
 
 ## 15. Definition of completion
 Writing a T3D, finishing an import or running a command **does not** mean the feature works. A task is complete when:
